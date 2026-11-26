@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   RefreshControl,
   TextInput,
   Animated,
@@ -16,6 +15,7 @@ import { cores, radius, sombra } from "../theme";
 import { livrosService } from "../services/api";
 import LivroCard from "../components/LivroCard";
 import { LoadingState, ErrorState, EmptyState } from "../components/LoadingState";
+import ConfirmModal from "../components/ConfirmModal";
 
 export default function ListaLivrosScreen({ navigation }) {
   const [livros, setLivros] = useState([]);
@@ -23,6 +23,8 @@ export default function ListaLivrosScreen({ navigation }) {
   const [erroMsg, setErroMsg] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [busca, setBusca] = useState("");
+  const [livroParaExcluir, setLivroParaExcluir] = useState(null);
+  const [excluindo, setExcluindo] = useState(false);
   const fabAnim = useRef(new Animated.Value(0)).current;
 
   const carregar = useCallback(async (silent = false) => {
@@ -46,27 +48,19 @@ export default function ListaLivrosScreen({ navigation }) {
 
   const onRefresh = () => { setRefreshing(true); carregar(true); };
 
-  const excluir = async (livro) => {
-    const confirmar = () =>
-      new Promise((resolve) => {
-        Alert.alert(
-          "Excluir livro",
-          `Remover "${livro.titulo}" do acervo?`,
-          [
-            { text: "Cancelar", style: "cancel", onPress: () => resolve(false) },
-            { text: "Excluir", style: "destructive", onPress: () => resolve(true) },
-          ]
-        );
-      });
+  const pedirExclusao = (livro) => setLivroParaExcluir(livro);
 
-    const ok = await confirmar();
-    if (!ok) return;
-
+  const confirmarExclusao = async () => {
+    if (!livroParaExcluir) return;
+    setExcluindo(true);
     try {
-      await livrosService.excluir(livro.id);
-      setLivros((prev) => prev.filter((l) => l.id !== livro.id));
+      await livrosService.excluir(livroParaExcluir.id);
+      setLivros((prev) => prev.filter((l) => l.id !== livroParaExcluir.id));
     } catch (err) {
-      Alert.alert("Erro", err.message);
+      setErroMsg(err.message);
+    } finally {
+      setLivroParaExcluir(null);
+      setExcluindo(false);
     }
   };
 
@@ -165,6 +159,16 @@ export default function ListaLivrosScreen({ navigation }) {
           {Platform.OS === "web" && <Text style={styles.fabLabel}>Novo livro</Text>}
         </TouchableOpacity>
       </Animated.View>
+
+      {/* Modal de confirmação de exclusão */}
+      <ConfirmModal
+        visivel={livroParaExcluir !== null}
+        titulo="Excluir livro"
+        mensagem={`Remover "${livroParaExcluir?.titulo}" do acervo? Esta ação não pode ser desfeita.`}
+        textoBotao={excluindo ? "Excluindo..." : "Excluir"}
+        onConfirmar={confirmarExclusao}
+        onCancelar={() => setLivroParaExcluir(null)}
+      />
     </View>
   );
 }

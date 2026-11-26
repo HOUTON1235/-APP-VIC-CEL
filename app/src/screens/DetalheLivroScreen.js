@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   ScrollView,
   Animated,
 } from "react-native";
@@ -12,12 +11,15 @@ import { useFocusEffect } from "@react-navigation/native";
 import { cores, radius, sombra, corCategoria } from "../theme";
 import { livrosService } from "../services/api";
 import { LoadingState, ErrorState } from "../components/LoadingState";
+import ConfirmModal from "../components/ConfirmModal";
 
 export default function DetalheLivroScreen({ route, navigation }) {
   const { id } = route.params;
   const [livro, setLivro] = useState(null);
   const [estado, setEstado] = useState("loading");
   const [erroMsg, setErroMsg] = useState("");
+  const [modalVisivel, setModalVisivel] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
 
@@ -49,23 +51,20 @@ export default function DetalheLivroScreen({ route, navigation }) {
     }, [id])
   );
 
-  const confirmarExclusao = () => {
-    Alert.alert(
-      "Excluir livro",
-      `Tem certeza que deseja remover "${livro.titulo}" do acervo?`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Excluir", style: "destructive", onPress: excluir },
-      ]
-    );
-  };
+  const confirmarExclusao = () => setModalVisivel(true);
 
   const excluir = async () => {
+    setExcluindo(true);
     try {
       await livrosService.excluir(id);
+      setModalVisivel(false);
       navigation.goBack();
     } catch (err) {
-      Alert.alert("Erro ao excluir", err.message);
+      setModalVisivel(false);
+      setErroMsg(err.message);
+      setEstado("error");
+    } finally {
+      setExcluindo(false);
     }
   };
 
@@ -133,6 +132,16 @@ export default function DetalheLivroScreen({ route, navigation }) {
         </View>
 
       </Animated.View>
+
+      {/* Modal de confirmação — funciona no Web e Mobile */}
+      <ConfirmModal
+        visivel={modalVisivel}
+        titulo="Excluir livro"
+        mensagem={`Tem certeza que deseja remover "${livro?.titulo}" do acervo? Esta ação não pode ser desfeita.`}
+        textoBotao={excluindo ? "Excluindo..." : "Excluir"}
+        onConfirmar={excluir}
+        onCancelar={() => setModalVisivel(false)}
+      />
     </ScrollView>
   );
 }
