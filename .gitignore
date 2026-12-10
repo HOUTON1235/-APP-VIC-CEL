@@ -27,10 +27,6 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# ─── Documentos internos (não enviar ao professor via repositório) ───────────
-RELATORIO_TECNICO.md
-ROTEIRO_PITCH.md
-
 # ─── Sistema ─────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
