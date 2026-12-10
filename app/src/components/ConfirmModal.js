@@ -5,22 +5,9 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Platform,
 } from "react-native";
 import { cores, radius, sombra } from "../theme";
 
-/**
- * Modal de confirmação que funciona no Web, Android e iOS.
- * Substitui Alert.alert() para ações destrutivas.
- *
- * Props:
- *   visivel     boolean
- *   titulo      string
- *   mensagem    string
- *   onConfirmar () => void
- *   onCancelar  () => void
- *   textoBotao  string  (padrão: "Excluir")
- */
 export default function ConfirmModal({
   visivel,
   titulo,
@@ -39,20 +26,20 @@ export default function ConfirmModal({
       onRequestClose={onCancelar}
       statusBarTranslucent
     >
-      {/* Overlay escuro */}
       <TouchableOpacity
         style={styles.overlay}
         activeOpacity={1}
         onPress={onCancelar}
       >
-        {/* Caixa do modal — stopPropagation para não fechar ao clicar dentro */}
         <TouchableOpacity activeOpacity={1} style={styles.caixa}>
+          {/* Linha decorativa no topo */}
+          <View style={styles.topBar} />
+
           {/* Ícone */}
           <View style={styles.iconWrap}>
             <Text style={styles.icon}>🗑️</Text>
           </View>
 
-          {/* Texto */}
           <Text style={styles.titulo}>{titulo}</Text>
           <Text style={styles.mensagem}>{mensagem}</Text>
 
@@ -83,7 +70,7 @@ export default function ConfirmModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(0,0,0,0.75)",
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -91,34 +78,50 @@ const styles = StyleSheet.create({
   caixa: {
     backgroundColor: cores.surface,
     borderRadius: radius.xl,
-    padding: 28,
+    paddingHorizontal: 28,
+    paddingBottom: 28,
+    paddingTop: 0,
     width: "100%",
     maxWidth: 360,
     alignItems: "center",
     gap: 12,
+    borderWidth: 1,
+    borderColor: cores.border,
     ...sombra.lg,
+    overflow: "hidden",
+  },
+  topBar: {
+    width: "100%",
+    height: 4,
+    backgroundColor: cores.danger,
+    borderRadius: 0,
+    marginBottom: 16,
   },
   iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     backgroundColor: cores.dangerLight,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
+    borderWidth: 2,
+    borderColor: cores.dangerBorder,
   },
-  icon: { fontSize: 28 },
+  icon: { fontSize: 30 },
   titulo: {
-    fontSize: 18,
-    fontWeight: "800",
+    fontSize: 19,
+    fontWeight: "900",
     color: cores.textPrimary,
     textAlign: "center",
+    letterSpacing: 0.2,
   },
   mensagem: {
     fontSize: 14,
     color: cores.textSecondary,
     textAlign: "center",
     lineHeight: 22,
+    maxWidth: 280,
   },
   botoes: {
     flexDirection: "row",
@@ -128,9 +131,9 @@ const styles = StyleSheet.create({
   },
   botaoCancelar: {
     flex: 1,
-    paddingVertical: 13,
+    paddingVertical: 14,
     borderRadius: radius.lg,
-    backgroundColor: cores.bg,
+    backgroundColor: cores.bgCard,
     borderWidth: 1.5,
     borderColor: cores.border,
     alignItems: "center",
@@ -142,7 +145,7 @@ const styles = StyleSheet.create({
   },
   botaoConfirmar: {
     flex: 1,
-    paddingVertical: 13,
+    paddingVertical: 14,
     borderRadius: radius.lg,
     backgroundColor: cores.danger,
     alignItems: "center",

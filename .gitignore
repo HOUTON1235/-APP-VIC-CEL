@@ -1,9 +1,12 @@
 # ─── Python / API ────────────────────────────────────────────────────────────
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *.pyo
+*.pyc
 .venv/
 venv/
+env/
 *.db
 *.db-shm
 *.db-wal

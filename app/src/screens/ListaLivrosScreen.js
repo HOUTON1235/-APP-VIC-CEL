@@ -17,6 +17,28 @@ import LivroCard from "../components/LivroCard";
 import { LoadingState, ErrorState, EmptyState } from "../components/LoadingState";
 import ConfirmModal from "../components/ConfirmModal";
 
+function HeroBanner({ total }) {
+  return (
+    <View style={styles.hero}>
+      {/* Círculos decorativos de fundo */}
+      <View style={styles.heroCircle1} />
+      <View style={styles.heroCircle2} />
+
+      <View style={styles.heroContent}>
+        <View>
+          <Text style={styles.heroTag}>✦ IFMA TIMON</Text>
+          <Text style={styles.heroTitulo}>Biblioteca{"\n"}Digital</Text>
+          <Text style={styles.heroSub}>Gerencie o acervo completo</Text>
+        </View>
+        <View style={styles.heroStat}>
+          <Text style={styles.heroStatNum}>{total}</Text>
+          <Text style={styles.heroStatLabel}>livros</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function ListaLivrosScreen({ navigation }) {
   const [livros, setLivros] = useState([]);
   const [estado, setEstado] = useState("loading");
@@ -34,8 +56,7 @@ export default function ListaLivrosScreen({ navigation }) {
       const data = await livrosService.listar();
       setLivros(data);
       setEstado("success");
-      // Animação do FAB
-      Animated.spring(fabAnim, { toValue: 1, useNativeDriver: true, delay: 200 }).start();
+      Animated.spring(fabAnim, { toValue: 1, useNativeDriver: true, delay: 300 }).start();
     } catch (err) {
       setErroMsg(err.message);
       setEstado("error");
@@ -47,8 +68,6 @@ export default function ListaLivrosScreen({ navigation }) {
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
 
   const onRefresh = () => { setRefreshing(true); carregar(true); };
-
-  const pedirExclusao = (livro) => setLivroParaExcluir(livro);
 
   const confirmarExclusao = async () => {
     if (!livroParaExcluir) return;
@@ -64,7 +83,6 @@ export default function ListaLivrosScreen({ navigation }) {
     }
   };
 
-  // Filtragem local por busca
   const livrosFiltrados = busca.trim()
     ? livros.filter(
         (l) =>
@@ -92,25 +110,6 @@ export default function ListaLivrosScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      {/* Barra de busca */}
-      <View style={styles.buscaWrap}>
-        <Text style={styles.buscaIcone}>🔍</Text>
-        <TextInput
-          style={styles.buscaInput}
-          placeholder="Buscar por título, autor ou categoria..."
-          placeholderTextColor={cores.textMuted}
-          value={busca}
-          onChangeText={setBusca}
-          accessible
-          accessibilityLabel="Campo de busca"
-        />
-        {busca.length > 0 && (
-          <TouchableOpacity onPress={() => setBusca("")} style={styles.buscaLimpar}>
-            <Text style={styles.buscaLimparTexto}>✕</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
       <FlatList
         data={livrosFiltrados}
         keyExtractor={(item) => String(item.id)}
@@ -121,14 +120,37 @@ export default function ListaLivrosScreen({ navigation }) {
           />
         )}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.headerContagem}>
-              {livrosFiltrados.length > 0
-                ? `${livrosFiltrados.length} livro${livrosFiltrados.length !== 1 ? "s" : ""}${busca ? " encontrado" + (livrosFiltrados.length !== 1 ? "s" : "") : " no acervo"}`
-                : busca
-                ? "Nenhum resultado para esta busca"
-                : ""}
-            </Text>
+          <View>
+            <HeroBanner total={livros.length} />
+
+            {/* Barra de busca */}
+            <View style={styles.buscaWrap}>
+              <Text style={styles.buscaIcone}>🔍</Text>
+              <TextInput
+                style={styles.buscaInput}
+                placeholder="Buscar título, autor ou categoria..."
+                placeholderTextColor={cores.textMuted}
+                value={busca}
+                onChangeText={setBusca}
+                accessible
+                accessibilityLabel="Campo de busca"
+              />
+              {busca.length > 0 && (
+                <TouchableOpacity onPress={() => setBusca("")} style={styles.buscaLimpar}>
+                  <Text style={styles.buscaLimparTexto}>✕</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Contador */}
+            <View style={styles.contadorRow}>
+              <View style={styles.contadorDot} />
+              <Text style={styles.contadorTexto}>
+                {busca
+                  ? `${livrosFiltrados.length} resultado${livrosFiltrados.length !== 1 ? "s" : ""} encontrado${livrosFiltrados.length !== 1 ? "s" : ""}`
+                  : `${livrosFiltrados.length} livro${livrosFiltrados.length !== 1 ? "s" : ""} no acervo`}
+              </Text>
+            </View>
           </View>
         }
         ListEmptyComponent={
@@ -142,7 +164,12 @@ export default function ListaLivrosScreen({ navigation }) {
           livrosFiltrados.length === 0 ? styles.listaVazia : styles.lista
         }
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[cores.primary]} tintColor={cores.primary} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[cores.primary]}
+            tintColor={cores.primaryLight}
+          />
         }
       />
 
@@ -160,7 +187,6 @@ export default function ListaLivrosScreen({ navigation }) {
         </TouchableOpacity>
       </Animated.View>
 
-      {/* Modal de confirmação de exclusão */}
       <ConfirmModal
         visivel={livroParaExcluir !== null}
         titulo="Excluir livro"
@@ -176,6 +202,87 @@ export default function ListaLivrosScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: cores.bg },
 
+  // ── Hero Banner ──────────────────────────────────
+  hero: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 4,
+    borderRadius: radius.xl,
+    backgroundColor: cores.primaryDark,
+    padding: 24,
+    overflow: "hidden",
+    ...sombra.lg,
+  },
+  heroCircle1: {
+    position: "absolute",
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: cores.primary,
+    opacity: 0.25,
+    top: -50,
+    right: -40,
+  },
+  heroCircle2: {
+    position: "absolute",
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: cores.accent,
+    opacity: 0.12,
+    bottom: -30,
+    right: 60,
+  },
+  heroContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+  },
+  heroTag: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: cores.primaryLight,
+    letterSpacing: 2,
+    marginBottom: 6,
+  },
+  heroTitulo: {
+    fontSize: 28,
+    fontWeight: "900",
+    color: cores.textPrimary,
+    lineHeight: 34,
+    letterSpacing: 0.3,
+  },
+  heroSub: {
+    fontSize: 13,
+    color: cores.textSecondary,
+    marginTop: 6,
+    fontWeight: "500",
+  },
+  heroStat: {
+    alignItems: "center",
+    backgroundColor: "rgba(124,58,237,0.3)",
+    borderRadius: radius.lg,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: cores.primary,
+    minWidth: 70,
+  },
+  heroStatNum: {
+    fontSize: 32,
+    fontWeight: "900",
+    color: cores.textPrimary,
+    lineHeight: 36,
+  },
+  heroStatLabel: {
+    fontSize: 11,
+    color: cores.primaryLight,
+    fontWeight: "700",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+
+  // ── Busca ─────────────────────────────────────────
   buscaWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -196,18 +303,39 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: cores.textPrimary,
-    paddingVertical: 10,
+    paddingVertical: 11,
     outlineStyle: "none",
   },
   buscaLimpar: { padding: 4 },
   buscaLimparTexto: { color: cores.textMuted, fontSize: 14 },
 
-  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 6 },
-  headerContagem: { fontSize: 12, color: cores.textMuted, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
+  // ── Contador ──────────────────────────────────────
+  contadorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingHorizontal: 22,
+    paddingTop: 14,
+    paddingBottom: 6,
+  },
+  contadorDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: cores.primary,
+  },
+  contadorTexto: {
+    fontSize: 11,
+    color: cores.textMuted,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+  },
 
-  lista: { paddingBottom: 100 },
-  listaVazia: { flex: 1, paddingBottom: 100 },
+  lista: { paddingBottom: 110 },
+  listaVazia: { flex: 1, paddingBottom: 110 },
 
+  // ── FAB ──────────────────────────────────────────
   fab: {
     position: "absolute",
     right: 20,
@@ -219,19 +347,22 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: cores.primary,
     borderRadius: radius.full,
-    paddingVertical: 14,
-    paddingHorizontal: Platform.OS === "web" ? 22 : 18,
+    paddingVertical: 15,
+    paddingHorizontal: Platform.OS === "web" ? 24 : 20,
+    borderWidth: 1,
+    borderColor: cores.primaryLight,
     ...sombra.lg,
   },
   fabIcone: {
-    fontSize: 22,
+    fontSize: 24,
     color: "#fff",
     fontWeight: "300",
-    lineHeight: 24,
+    lineHeight: 26,
   },
   fabLabel: {
     color: "#fff",
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "800",
+    letterSpacing: 0.3,
   },
 });

@@ -1,23 +1,23 @@
 import React, { useRef } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
-import { cores, radius, sombra, corCategoria } from "../theme";
+import { cores, radius, sombra, corCategoria, emojiCategoria } from "../theme";
 
 export default function LivroCard({ livro, onPress }) {
   const scale = useRef(new Animated.Value(1)).current;
   const cat = corCategoria(livro.categoria);
+  const emoji = emojiCategoria[livro.categoria] ?? "📖";
 
   const onPressIn = () =>
     Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 30 }).start();
   const onPressOut = () =>
     Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 30 }).start();
 
-  // Primeira letra do título para o avatar
   const inicial = livro.titulo?.charAt(0)?.toUpperCase() ?? "?";
 
   return (
     <Animated.View style={[styles.wrapper, { transform: [{ scale }] }]}>
       <TouchableOpacity
-        style={styles.card}
+        style={[styles.card, { borderLeftColor: cat.border }]}
         onPress={() => onPress(livro)}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
@@ -26,25 +26,30 @@ export default function LivroCard({ livro, onPress }) {
         accessibilityLabel={`Livro ${livro.titulo} de ${livro.autor}`}
         accessibilityRole="button"
       >
-        {/* Avatar com inicial */}
-        <View style={[styles.avatar, { backgroundColor: cat.bg }]}>
+        {/* Avatar */}
+        <View style={[styles.avatar, { backgroundColor: cat.bg, borderColor: cat.border }]}>
+          <Text style={[styles.avatarEmoji]}>{emoji}</Text>
           <Text style={[styles.avatarLetra, { color: cat.text }]}>{inicial}</Text>
         </View>
 
         {/* Conteúdo */}
         <View style={styles.conteudo}>
           <Text style={styles.titulo} numberOfLines={2}>{livro.titulo}</Text>
-          <Text style={styles.autor} numberOfLines={1}>{livro.autor}</Text>
+          <Text style={styles.autor} numberOfLines={1}>✍️  {livro.autor}</Text>
           <View style={styles.rodape}>
-            <View style={[styles.badge, { backgroundColor: cat.bg }]}>
+            <View style={[styles.badge, { backgroundColor: cat.bg, borderColor: cat.border }]}>
               <Text style={[styles.badgeTexto, { color: cat.text }]}>{livro.categoria}</Text>
             </View>
-            <Text style={styles.ano}>{livro.ano}</Text>
+            <View style={styles.anoBadge}>
+              <Text style={styles.anoTexto}>{livro.ano}</Text>
+            </View>
           </View>
         </View>
 
         {/* Seta */}
-        <Text style={styles.seta}>›</Text>
+        <View style={styles.setaWrap}>
+          <Text style={[styles.seta, { color: cat.text }]}>›</Text>
+        </View>
       </TouchableOpacity>
     </Animated.View>
   );
@@ -53,7 +58,7 @@ export default function LivroCard({ livro, onPress }) {
 const styles = StyleSheet.create({
   wrapper: {
     marginHorizontal: 16,
-    marginVertical: 5,
+    marginVertical: 6,
   },
   card: {
     backgroundColor: cores.surface,
@@ -61,36 +66,46 @@ const styles = StyleSheet.create({
     padding: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 14,
     borderWidth: 1,
     borderColor: cores.border,
-    ...sombra.sm,
+    borderLeftWidth: 4,
+    ...sombra.md,
   },
   avatar: {
-    width: 48,
-    height: 48,
+    width: 54,
+    height: 54,
     borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
+    borderWidth: 1,
+    gap: 0,
+  },
+  avatarEmoji: {
+    fontSize: 18,
+    lineHeight: 20,
   },
   avatarLetra: {
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 13,
+    fontWeight: "900",
+    lineHeight: 16,
   },
   conteudo: {
     flex: 1,
-    gap: 4,
+    gap: 5,
   },
   titulo: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "800",
     color: cores.textPrimary,
     lineHeight: 20,
+    letterSpacing: 0.1,
   },
   autor: {
-    fontSize: 13,
+    fontSize: 12,
     color: cores.textSecondary,
+    fontWeight: "500",
   },
   rodape: {
     flexDirection: "row",
@@ -99,22 +114,39 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   badge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  badgeTexto: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+  },
+  anoBadge: {
+    backgroundColor: cores.bgCard,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: cores.border,
   },
-  badgeTexto: {
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  ano: {
-    fontSize: 12,
+  anoTexto: {
+    fontSize: 10,
     color: cores.textMuted,
-    fontWeight: "500",
+    fontWeight: "700",
+    letterSpacing: 0.5,
+  },
+  setaWrap: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
   },
   seta: {
-    fontSize: 22,
-    color: cores.textMuted,
-    marginLeft: 4,
+    fontSize: 24,
+    fontWeight: "300",
+    marginTop: -2,
   },
 });

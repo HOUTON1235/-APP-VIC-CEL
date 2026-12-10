@@ -12,7 +12,7 @@ import {
   ActivityIndicator,
   Animated,
 } from "react-native";
-import { cores, radius, sombra, CATEGORIAS, corCategoria } from "../theme";
+import { cores, radius, sombra, CATEGORIAS, corCategoria, emojiCategoria } from "../theme";
 import { livrosService } from "../services/api";
 
 export default function FormularioLivroScreen({ route, navigation }) {
@@ -27,6 +27,7 @@ export default function FormularioLivroScreen({ route, navigation }) {
   const [salvando, setSalvando] = useState(false);
   const [sucesso, setSucesso] = useState(false);
   const checkAnim = useRef(new Animated.Value(0)).current;
+  const checkOpacity = useRef(new Animated.Value(0)).current;
 
   const limparErro = (campo) => setErros((e) => ({ ...e, [campo]: "" }));
 
@@ -44,10 +45,12 @@ export default function FormularioLivroScreen({ route, navigation }) {
 
   const mostrarSucesso = () => {
     setSucesso(true);
-    Animated.sequence([
+    Animated.parallel([
       Animated.spring(checkAnim, { toValue: 1, useNativeDriver: true }),
-      Animated.delay(900),
-    ]).start(() => navigation.goBack());
+      Animated.timing(checkOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]).start(() => {
+      setTimeout(() => navigation.goBack(), 900);
+    });
   };
 
   const salvar = async () => {
@@ -76,12 +79,25 @@ export default function FormularioLivroScreen({ route, navigation }) {
   if (sucesso) {
     return (
       <View style={styles.sucessoContainer}>
-        <Animated.View style={[styles.sucessoCirculo, { transform: [{ scale: checkAnim }] }]}>
+        {/* Círculos decorativos */}
+        <View style={styles.sucessoCircleOuter} />
+        <View style={styles.sucessoCircleInner} />
+
+        <Animated.View
+          style={[
+            styles.sucessoCirculo,
+            {
+              transform: [{ scale: checkAnim }],
+              opacity: checkOpacity,
+            },
+          ]}
+        >
           <Text style={styles.sucessoIcone}>✓</Text>
         </Animated.View>
         <Text style={styles.sucessoTexto}>
           {isEdicao ? "Livro atualizado!" : "Livro cadastrado!"}
         </Text>
+        <Text style={styles.sucessoSub}>Voltando ao acervo...</Text>
       </View>
     );
   }
@@ -96,10 +112,12 @@ export default function FormularioLivroScreen({ route, navigation }) {
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Cabeçalho do formulário */}
+        {/* ── Cabeçalho ─────────────────────────────── */}
         <View style={styles.cabecalho}>
-          <Text style={styles.cabecalhoIcone}>{isEdicao ? "✏️" : "📖"}</Text>
-          <View>
+          <View style={styles.cabecalhoIconeWrap}>
+            <Text style={styles.cabecalhoIcone}>{isEdicao ? "✏️" : "📖"}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.cabecalhoTitulo}>
               {isEdicao ? "Editar livro" : "Novo livro"}
             </Text>
@@ -109,8 +127,9 @@ export default function FormularioLivroScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Campos */}
+        {/* ── Campos de texto ───────────────────────── */}
         <View style={styles.grupo}>
+          <Text style={styles.grupoTitulo}>📋  Dados do livro</Text>
           <Campo
             label="Título"
             icone="📚"
@@ -120,6 +139,7 @@ export default function FormularioLivroScreen({ route, navigation }) {
             erro={erros.titulo}
             maxLength={200}
           />
+          <View style={styles.separador} />
           <Campo
             label="Autor"
             icone="✍️"
@@ -129,6 +149,7 @@ export default function FormularioLivroScreen({ route, navigation }) {
             erro={erros.autor}
             maxLength={150}
           />
+          <View style={styles.separador} />
           <Campo
             label="Ano de publicação"
             icone="📅"
@@ -141,21 +162,23 @@ export default function FormularioLivroScreen({ route, navigation }) {
           />
         </View>
 
-        {/* Categorias */}
+        {/* ── Categorias ────────────────────────────── */}
         <View style={styles.categoriaBloco}>
-          <Text style={styles.campoLabel}>
-            <Text style={styles.campoIcone}>🏷️ </Text>Categoria
-          </Text>
+          <Text style={styles.grupoTitulo}>🏷️  Categoria</Text>
           <View style={styles.chips}>
             {CATEGORIAS.map((cat) => {
               const ativo = categoria === cat;
               const cor = corCategoria(cat);
+              const emoji = emojiCategoria[cat] ?? "📖";
               return (
                 <TouchableOpacity
                   key={cat}
                   style={[
                     styles.chip,
-                    ativo && { backgroundColor: cor.bg, borderColor: cor.text },
+                    ativo && {
+                      backgroundColor: cor.bg,
+                      borderColor: cor.border,
+                    },
                   ]}
                   onPress={() => { setCategoria(cat); limparErro("categoria"); }}
                   accessible
@@ -163,17 +186,18 @@ export default function FormularioLivroScreen({ route, navigation }) {
                   accessibilityState={{ selected: ativo }}
                   activeOpacity={0.75}
                 >
-                  <Text style={[styles.chipTexto, ativo && { color: cor.text, fontWeight: "700" }]}>
+                  <Text style={styles.chipEmoji}>{emoji}</Text>
+                  <Text style={[styles.chipTexto, ativo && { color: cor.text, fontWeight: "800" }]}>
                     {cat}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
-          {erros.categoria ? <Text style={styles.erro}>{erros.categoria}</Text> : null}
+          {erros.categoria ? <Text style={styles.erro}>⚠️  {erros.categoria}</Text> : null}
         </View>
 
-        {/* Botão */}
+        {/* ── Botão Salvar ──────────────────────────── */}
         <TouchableOpacity
           style={[styles.botao, salvando && styles.botaoDesativado]}
           onPress={salvar}
@@ -187,7 +211,7 @@ export default function FormularioLivroScreen({ route, navigation }) {
             <ActivityIndicator color="#fff" size="small" />
           ) : (
             <>
-              <Text style={styles.botaoIcone}>{isEdicao ? "💾" : "✚"}</Text>
+              <Text style={styles.botaoIcone}>{isEdicao ? "💾" : "✦"}</Text>
               <Text style={styles.botaoTexto}>
                 {isEdicao ? "Salvar alterações" : "Cadastrar livro"}
               </Text>
@@ -201,7 +225,7 @@ export default function FormularioLivroScreen({ route, navigation }) {
             onPress={() => navigation.goBack()}
             activeOpacity={0.75}
           >
-            <Text style={styles.botaoCancelarTexto}>Cancelar</Text>
+            <Text style={styles.botaoCancelarTexto}>← Cancelar e voltar</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -214,7 +238,7 @@ function Campo({ label, icone, erro, ...props }) {
   return (
     <View style={styles.campoWrap}>
       <Text style={styles.campoLabel}>
-        <Text style={styles.campoIcone}>{icone} </Text>{label}
+        <Text style={styles.campoIcone}>{icone}  </Text>{label}
       </Text>
       <View style={[styles.inputWrap, focado && styles.inputFocado, erro && styles.inputErro]}>
         <TextInput
@@ -227,82 +251,123 @@ function Campo({ label, icone, erro, ...props }) {
           {...props}
         />
       </View>
-      {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+      {erro ? <Text style={styles.erro}>⚠️  {erro}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: cores.bg },
-  container: { padding: 16, gap: 14, paddingBottom: 48 },
+  container: { padding: 16, gap: 16, paddingBottom: 48 },
 
+  // ── Cabeçalho ──────────────────────────────────────
   cabecalho: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
     backgroundColor: cores.surface,
-    borderRadius: radius.lg,
-    padding: 18,
+    borderRadius: radius.xl,
+    padding: 20,
     borderWidth: 1,
     borderColor: cores.border,
+    borderLeftWidth: 4,
+    borderLeftColor: cores.primary,
     ...sombra.sm,
   },
-  cabecalhoIcone: { fontSize: 32 },
-  cabecalhoTitulo: { fontSize: 18, fontWeight: "800", color: cores.textPrimary },
-  cabecalhoSub: { fontSize: 13, color: cores.textSecondary, marginTop: 2 },
-
-  grupo: {
-    backgroundColor: cores.surface,
+  cabecalhoIconeWrap: {
+    width: 52,
+    height: 52,
     borderRadius: radius.lg,
+    backgroundColor: cores.primaryGhost,
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: cores.border,
-    padding: 16,
+  },
+  cabecalhoIcone: { fontSize: 26 },
+  cabecalhoTitulo: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: cores.textPrimary,
+    letterSpacing: 0.2,
+  },
+  cabecalhoSub: { fontSize: 13, color: cores.textSecondary, marginTop: 2 },
+
+  // ── Grupo ──────────────────────────────────────────
+  grupo: {
+    backgroundColor: cores.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: cores.border,
+    padding: 20,
     gap: 16,
     ...sombra.sm,
   },
-  campoWrap: { gap: 6 },
-  campoLabel: { fontSize: 13, fontWeight: "600", color: cores.textSecondary },
+  grupoTitulo: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: cores.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  separador: {
+    height: 1,
+    backgroundColor: cores.border,
+  },
+  campoWrap: { gap: 7 },
+  campoLabel: { fontSize: 13, fontWeight: "700", color: cores.textSecondary },
   campoIcone: { fontSize: 13 },
   inputWrap: {
     borderWidth: 1.5,
     borderColor: cores.border,
     borderRadius: radius.md,
-    backgroundColor: cores.bg,
+    backgroundColor: cores.bgCard,
     flexDirection: "row",
     alignItems: "center",
   },
-  inputFocado: { borderColor: cores.borderFocus, backgroundColor: cores.surface },
+  inputFocado: {
+    borderColor: cores.borderFocus,
+    backgroundColor: cores.surface,
+    ...sombra.sm,
+  },
   inputErro: { borderColor: cores.danger, backgroundColor: cores.dangerLight },
   input: {
     flex: 1,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
     fontSize: 15,
     color: cores.textPrimary,
     outlineStyle: "none",
   },
-  erro: { fontSize: 12, color: cores.danger, fontWeight: "500" },
+  erro: { fontSize: 12, color: cores.danger, fontWeight: "600" },
 
+  // ── Categorias ─────────────────────────────────────
   categoriaBloco: {
     backgroundColor: cores.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: cores.border,
-    padding: 16,
-    gap: 12,
+    padding: 20,
+    gap: 14,
     ...sombra.sm,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: radius.full,
-    backgroundColor: cores.bg,
+    backgroundColor: cores.bgCard,
     borderWidth: 1.5,
     borderColor: cores.border,
   },
-  chipTexto: { fontSize: 13, color: cores.textSecondary, fontWeight: "500" },
+  chipEmoji: { fontSize: 13 },
+  chipTexto: { fontSize: 12, color: cores.textSecondary, fontWeight: "600" },
 
+  // ── Botão ──────────────────────────────────────────
   botao: {
     flexDirection: "row",
     alignItems: "center",
@@ -310,35 +375,77 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: cores.primary,
     borderRadius: radius.lg,
-    paddingVertical: 16,
+    paddingVertical: 17,
     ...sombra.md,
+    borderWidth: 1,
+    borderColor: cores.primaryLight,
   },
-  botaoDesativado: { backgroundColor: "#93C5FD" },
+  botaoDesativado: { backgroundColor: cores.primaryDark, borderColor: "transparent" },
   botaoIcone: { fontSize: 16 },
-  botaoTexto: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  botaoTexto: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
 
   botaoCancelar: {
     alignItems: "center",
     paddingVertical: 12,
   },
-  botaoCancelarTexto: { color: cores.textMuted, fontSize: 14, fontWeight: "600" },
+  botaoCancelarTexto: {
+    color: cores.textMuted,
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: 0.2,
+  },
 
+  // ── Sucesso ────────────────────────────────────────
   sucessoContainer: {
     flex: 1,
     backgroundColor: cores.bg,
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
+    overflow: "hidden",
+  },
+  sucessoCircleOuter: {
+    position: "absolute",
+    width: 400,
+    height: 400,
+    borderRadius: 200,
+    backgroundColor: cores.primary,
+    opacity: 0.05,
+  },
+  sucessoCircleInner: {
+    position: "absolute",
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: cores.success,
+    opacity: 0.07,
   },
   sucessoCirculo: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     backgroundColor: cores.successLight,
     alignItems: "center",
     justifyContent: "center",
-    ...sombra.md,
+    borderWidth: 2,
+    borderColor: cores.success,
+    ...sombra.lg,
   },
-  sucessoIcone: { fontSize: 48, color: cores.success },
-  sucessoTexto: { fontSize: 20, fontWeight: "800", color: cores.textPrimary },
+  sucessoIcone: { fontSize: 46, color: cores.success },
+  sucessoTexto: {
+    fontSize: 22,
+    fontWeight: "900",
+    color: cores.textPrimary,
+    letterSpacing: 0.3,
+  },
+  sucessoSub: {
+    fontSize: 14,
+    color: cores.textMuted,
+    fontWeight: "500",
+  },
 });

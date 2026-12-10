@@ -28,13 +28,13 @@ export default function App() {
         initialRouteName="ListaLivros"
         screenOptions={{
           headerStyle: {
-            backgroundColor: cores.primary,
+            backgroundColor: cores.primaryDark,
           },
-          headerTintColor: "#FFFFFF",
+          headerTintColor: cores.textPrimary,
           headerTitleStyle: { fontWeight: "800" },
           headerBackTitle: "Voltar",
           contentStyle: { backgroundColor: cores.bg },
-          headerShadowVisible: true,
+          headerShadowVisible: false,
         }}
       >
         <Stack.Screen
@@ -42,20 +42,20 @@ export default function App() {
           component={ListaLivrosScreen}
           options={{
             headerTitle: () => (
-              <HeaderTitle titulo="📚 Biblioteca IFMA" sub="Acervo de livros" />
+              <HeaderTitle titulo="✦ Biblioteca IFMA" sub="Acervo digital" />
             ),
           }}
         />
         <Stack.Screen
           name="DetalheLivro"
           component={DetalheLivroScreen}
-          options={{ title: "Detalhes" }}
+          options={{ title: "Detalhes do Livro" }}
         />
         <Stack.Screen
           name="FormularioLivro"
           component={FormularioLivroScreen}
           options={({ route }) => ({
-            title: route.params?.livro ? "Editar livro" : "Novo livro",
+            title: route.params?.livro ? "✏️  Editar Livro" : "➕  Novo Livro",
           })}
         />
       </Stack.Navigator>
@@ -67,12 +67,14 @@ const styles = StyleSheet.create({
   headerTitle: { gap: 1 },
   headerTituloTexto: {
     fontSize: Platform.OS === "web" ? 17 : 16,
-    fontWeight: "800",
-    color: "#FFFFFF",
+    fontWeight: "900",
+    color: cores.textPrimary,
+    letterSpacing: 0.3,
   },
   headerSubTexto: {
     fontSize: 11,
-    color: "rgba(255,255,255,0.65)",
-    fontWeight: "500",
+    color: cores.primaryLight,
+    fontWeight: "600",
+    letterSpacing: 0.5,
   },
 });
