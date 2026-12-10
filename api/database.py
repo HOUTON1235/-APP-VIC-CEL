@@ -28,19 +28,6 @@ def init_db():
         """)
         conn.commit()
 
-        # Dados iniciais apenas se a tabela estiver vazia
-        count = conn.execute("SELECT COUNT(*) FROM livros").fetchone()[0]
-        if count == 0:
-            livros_iniciais = [
-                ("Dom Casmurro", "Machado de Assis", 1899, "Romance"),
-                ("O Pequeno Príncipe", "Antoine de Saint-Exupéry", 1943, "Infantil"),
-                ("1984", "George Orwell", 1949, "Ficção Científica"),
-                ("A Hora da Estrela", "Clarice Lispector", 1977, "Romance"),
-            ]
-            conn.executemany(
-                "INSERT INTO livros (titulo, autor, ano, categoria) VALUES (?, ?, ?, ?)",
-                livros_iniciais,
-            )
-            conn.commit()
+        # Banco inicia vazio — dados são inseridos pelo aplicativo ou pela API
     finally:
         conn.close()
